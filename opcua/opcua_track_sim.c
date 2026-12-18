@@ -53,7 +53,7 @@ int main(void) {
     logins[0].password = UA_STRING("trackpass");
     if (config->accessControl.clear)
         config->accessControl.clear(&config->accessControl);
-    UA_AccessControlDefault(config, false, NULL, 1, logins);
+    UA_AccessControl_default(config, false, NULL, 1, logins);
 
     add_int_var(server, "track1.bearing", "Track1Bearing",    45);
     add_int_var(server, "track1.active",  "Track1Active",      1);

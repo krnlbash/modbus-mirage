@@ -54,18 +54,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Use CMake 3.x (open62541 1.3.9 predates CMake 4)
-        uses: jwlawson/actions-setup-cmake@v2
-        with:
-          cmake-version: '3.28.6'
-
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libmodbus-dev build-essential git python3
+          sudo apt-get install -y libmodbus-dev cmake build-essential git python3
 
       - name: Configure (OPC-UA enabled)
-        run: cmake -S . -B build-opcua -DBUILD_OPCUA=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+        run: cmake -S . -B build-opcua -DBUILD_OPCUA=ON
 
       - name: Build
         run: cmake --build build-opcua
