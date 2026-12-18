@@ -207,6 +207,44 @@ reason for every request, so you can see the policy being enforced live.
 jq -c 'select(.event=="alert")' l3.log
 ```
 
+## Sample output
+
+`enumerate` against the simulator (Level 1), abridged:
+
+```text
+[*] Reading coils 0-31...
+    coil[ 0] = 1
+    coil[ 8] = 1
+[*] Reading holding registers 0-127 ...
+    hreg[  0] = 45
+    hreg[  1] = 120
+[*] No authentication was required to read this state.
+```
+
+The Level 3 gateway reacting to `probe-acl` reconnaissance (JSON, one object
+per line, abridged):
+
+```json
+{"event":"decision","src":"127.0.0.1","fc":5,"addr":16,"qty":1,"action":"DENY","reason":"untrusted-ip"}
+{"event":"alert","src":"127.0.0.1","type":"recon","detail":"6 denials / 6 distinct addrs in 10s window","action":"quarantine"}
+{"event":"decision","src":"127.0.0.1","fc":3,"addr":0,"qty":1,"action":"DENY","reason":"quarantined"}
+```
+
+## Mapping to MITRE ATT&CK for ICS
+
+Each toolkit mode illustrates a technique from the
+[ATT&CK for ICS](https://attack.mitre.org/matrices/ics/) matrix, and each
+defensive level maps to a control that counters it. A few examples:
+
+| Capability | Technique |
+|------------|-----------|
+| `spoof-iff`, `spoof-track` | Modify Parameter (T0836), Spoof Reporting Message (T0856) |
+| `kill-track` | Manipulate I/O Image (T0835), Alarm Suppression (T0878) |
+| `probe-acl`, `fuzz` | Remote System Discovery (T0846), Unauthorized Command Message (T0855) |
+
+Full offensive and defensive table in
+[`docs/mitre-attack.md`](docs/mitre-attack.md).
+
 ## Defensive notes
 
 Levels 2 and 3 implement several real mitigations: an access-control gateway
