@@ -19,3 +19,6 @@ target_compile_options(modbus_toolkit PRIVATE ${MODBUS_CFLAGS_OTHER} -Wall -Wext
 
 add_executable(modbus_gateway gateway/modbus_gateway.cpp)
 target_compile_options(modbus_gateway PRIVATE -Wall -Wextra)
+
+add_executable(modbus_gateway_l3 gateway/modbus_gateway_l3.cpp)
+target_compile_options(modbus_gateway_l3 PRIVATE -Wall -Wextra)

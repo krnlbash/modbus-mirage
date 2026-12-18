@@ -1,6 +1,6 @@
 # modbus-mirage
 
-A Modbus TCP ICS attack toolkit, defensive gateway, and target simulator,
+A Modbus TCP ICS attack toolkit, defensive gateways, and target simulator,
 built around a simplified **track-management PLC** - the kind of controller
 that could sit between a sensor feed and an operator display (HMI) in an
 industrial control system. Written in C++ against
@@ -93,9 +93,29 @@ flowchart TD
     style B fill:#1f2430,stroke:#61afef,color:#fff
 ```
 
+**Level 3 - detection and rate limiting.** The gateway now also watches how
+clients behave: it rate-limits writes per source IP and flags reconnaissance
+(repeated denials or broad address probing), quarantining the source and
+emitting structured JSON logs for a SIEM. The Level 2 ACL still applies
+underneath.
+
+```mermaid
+flowchart TD
+    A["modbus_toolkit<br/><i>attacker</i>"] -- "probe-acl / fuzz<br/>trips detection" --> G["modbus_gateway_l3<br/><i>ACL + rate limit + recon quarantine</i>"]
+    G -- "forwarded requests only" --> B["track_sim<br/><i>simulated PLC / HMI</i>"]
+    G -- "JSON decisions + alerts" --> C[("structured log<br/>stdout / SIEM")]
+
+    style A fill:#1f2430,stroke:#e06c75,color:#fff
+    style G fill:#1f2430,stroke:#e5c07b,color:#fff
+    style B fill:#1f2430,stroke:#61afef,color:#fff
+    style C fill:#1f2430,stroke:#98c379,color:#fff
+```
+
 See [`docs/register-map.md`](docs/register-map.md) for the coil/register
-layout, and [`docs/gateway-rules.md`](docs/gateway-rules.md) for the exact
-Level 2 access-control policy.
+layout, [`docs/gateway-rules.md`](docs/gateway-rules.md) for the Level 2
+access-control policy, and
+[`docs/level3-detection.md`](docs/level3-detection.md) for the Level 3
+detection and rate-limiting behavior.
 
 ## Components
 
@@ -108,6 +128,10 @@ Level 2 access-control policy.
   source-IP + function-code + address-range whitelist before forwarding
   to `track_sim`, returning real Modbus exception codes on denial. See
   `docs/gateway-rules.md` for the exact policy.
+- **`gateway/modbus_gateway_l3.cpp`** - the Level 3 detection gateway. The
+  same ACL as Level 2, plus per-IP write rate limiting, reconnaissance
+  detection with automatic quarantine, and structured JSON logging. See
+  `docs/level3-detection.md`.
 - **`toolkit/modbus_toolkit.cpp`** - the attack CLI:
   - `enumerate` - dump all coils, holding registers, and input registers
   - `spoof-iff <track> <0|1>` - flip a track's IFF friend/foe status
@@ -168,11 +192,27 @@ make
 Watch the gateway's terminal - it logs an ALLOW/DENY decision with the
 reason for every request, so you can see the policy being enforced live.
 
+**Level 3 - detection and rate limiting:**
+
+```bash
+./build/track_sim 127.0.0.1 15020
+./build/modbus_gateway_l3 127.0.0.1 15022 127.0.0.1 15020 | tee l3.log
+```
+
+```bash
+# Recon that Level 2 merely denied now trips an alert and quarantines the source
+./build/modbus_toolkit 127.0.0.1 15022 probe-acl
+
+# Follow just the alerts from the structured JSON log
+jq -c 'select(.event=="alert")' l3.log
+```
+
 ## Defensive notes
 
-Level 2 implements one real mitigation (an access-control gateway). The
-rest of the standard Modbus/ICS mitigations this exercise motivates are
-still not implemented here, since the point is to add them one at a time:
+Levels 2 and 3 implement several real mitigations: an access-control gateway
+(Level 2), and per-IP write rate limiting plus reconnaissance detection with
+quarantine and structured logging (Level 3). The remaining standard Modbus/ICS
+mitigations this exercise motivates are added one at a time:
 
 - Network segmentation - ICS/OT networks should not be reachable from IT or
   the internet; Modbus TCP has no business being routable outside a
@@ -181,7 +221,7 @@ still not implemented here, since the point is to add them one at a time:
   a real token/credential isn't) - see `docs/gateway-rules.md` for how the
   current gateway's trust model works and where it stops
 - Wrapping Modbus in an authenticated, encrypted tunnel (e.g. TLS or a VPN)
-  since Modbus itself provides neither
+  since Modbus itself provides neither (the planned Level 4)
 - Application-layer bounds checking on the PLC side - `track_sim`
   deliberately omits it (see the `fuzz` results) to mirror real deployments
   that also often omit it

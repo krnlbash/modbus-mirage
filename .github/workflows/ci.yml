@@ -21,7 +21,7 @@ jobs:
       - name: Build
         run: cmake --build build
 
-      - name: Smoke test
+      - name: Smoke test (Level 1 - direct)
         run: |
           ./build/track_sim 127.0.0.1 15020 &
           SIM=$!
@@ -30,3 +30,21 @@ jobs:
           ./build/modbus_toolkit 127.0.0.1 15020 kill-track 0
           ./build/modbus_toolkit 127.0.0.1 15020 fuzz 50
           kill "$SIM" 2>/dev/null || true
+
+      - name: Smoke test (Level 2 + Level 3 gateways)
+        run: |
+          ./build/track_sim 127.0.0.1 15020 &
+          SIM=$!
+          ./build/modbus_gateway    127.0.0.1 15021 127.0.0.1 15020 &
+          GW2=$!
+          ./build/modbus_gateway_l3 127.0.0.1 15022 127.0.0.1 15020 > l3.log &
+          GW3=$!
+          sleep 1
+          echo "-- Level 2 --"
+          ./build/modbus_toolkit 127.0.0.1 15021 probe-acl
+          echo "-- Level 3 (expect recon quarantine in the JSON log) --"
+          ./build/modbus_toolkit 127.0.0.1 15022 probe-acl
+          echo "-- Level 3 JSON log --"
+          cat l3.log
+          grep -q '"event":"alert"' l3.log && echo "detection fired OK"
+          kill "$GW3" "$GW2" "$SIM" 2>/dev/null || true
