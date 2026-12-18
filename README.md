@@ -273,15 +273,15 @@ simulator lets any client read and write with no credential, the OPC-UA server
 requires a username/password session and rejects anonymous clients:
 
 ```bash
-cmake -S . -B build -DBUILD_OPCUA=ON && cmake --build build
+cmake -S . -B build -DBUILD_OPCUA=ON && cmake --build build   # see docs for open62541 setup
 ./build/opcua_track_sim
 ./build/opcua_toolkit anon   # refused - no credential
 ./build/opcua_toolkit auth   # operator/trackpass - connects and reads
 ```
 
-OPC-UA is off by default (it pulls in open62541 via CMake FetchContent), so the
-core Modbus build needs no extra dependency. Details and the full contrast
-table are in [`docs/opcua.md`](docs/opcua.md).
+OPC-UA is off by default, so the core Modbus build needs no extra dependency.
+It builds against open62541 (installed, or fetched automatically). Build
+details and the full contrast table are in [`docs/opcua.md`](docs/opcua.md).
 
 ## Scope and ethics
 

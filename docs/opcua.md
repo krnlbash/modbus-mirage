@@ -23,16 +23,25 @@ they exist to demonstrate the session/credential model Modbus lacks.
 
 ## Build
 
-OPC-UA is off by default so the core Modbus build needs no extra dependency.
-Enable it explicitly; open62541 is fetched and built automatically:
+OPC-UA is off by default, so the core Modbus build needs no extra dependency.
+It builds against open62541. The most reliable path is to install open62541
+once and let CMake find it:
 
 ```bash
-cmake -S . -B build -DBUILD_OPCUA=ON
+# 1. build and install open62541 (once)
+git clone --depth 1 --branch v1.5.11 https://github.com/open62541/open62541.git
+cmake -S open62541 -B open62541/build -DCMAKE_BUILD_TYPE=Release \
+  -DUA_BUILD_EXAMPLES=OFF -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build open62541/build --target install -j
+
+# 2. build with OPC-UA enabled
+cmake -S . -B build -DBUILD_OPCUA=ON -DCMAKE_PREFIX_PATH="$HOME/.local"
 cmake --build build
 ```
 
-Requires `cmake`, `build-essential`, `git`, and `python3` (open62541's build
-uses python3 to generate its nodeset).
+If open62541 is not installed, the build falls back to fetching and building it
+in-tree automatically. Requires `cmake`, `build-essential`, `git`, and
+`python3` (open62541's build uses python3 to generate its nodeset).
 
 ## Run
 
