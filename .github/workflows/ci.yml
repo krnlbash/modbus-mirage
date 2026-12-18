@@ -13,7 +13,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libmodbus-dev cmake build-essential
+          sudo apt-get install -y libmodbus-dev pkg-config cmake build-essential
 
       - name: Configure
         run: cmake -S . -B build
@@ -57,7 +57,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libmodbus-dev cmake build-essential git python3
+          sudo apt-get install -y libmodbus-dev pkg-config cmake build-essential git python3
 
       - name: Build and install open62541 (standalone, to a prefix)
         run: |

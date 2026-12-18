@@ -150,10 +150,10 @@ detection and rate-limiting behavior.
 
 ## Build
 
-Requires `libmodbus-dev` and CMake.
+Requires `libmodbus-dev`, `pkg-config`, and CMake.
 
 ```bash
-sudo apt-get install libmodbus-dev cmake build-essential
+sudo apt-get install libmodbus-dev pkg-config cmake build-essential
 mkdir build && cd build
 cmake ..
 make
