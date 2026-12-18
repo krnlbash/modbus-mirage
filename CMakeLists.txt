@@ -31,6 +31,9 @@ target_compile_options(modbus_gateway_l3 PRIVATE -Wall -Wextra)
 option(BUILD_OPCUA "Build the OPC-UA target + toolkit (fetches open62541)" OFF)
 
 if(BUILD_OPCUA)
+    # open62541 1.3.9 declares an old cmake_minimum_required that CMake >= 4
+    # refuses; relax the policy floor for the fetched subproject.
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "" FORCE)
     include(FetchContent)
     set(UA_ENABLE_AMALGAMATION OFF CACHE BOOL "" FORCE)
     set(UA_BUILD_EXAMPLES      OFF CACHE BOOL "" FORCE)

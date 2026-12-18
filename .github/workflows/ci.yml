@@ -60,7 +60,7 @@ jobs:
           sudo apt-get install -y libmodbus-dev cmake build-essential git python3
 
       - name: Configure (OPC-UA enabled)
-        run: cmake -S . -B build-opcua -DBUILD_OPCUA=ON
+        run: cmake -S . -B build-opcua -DBUILD_OPCUA=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 
       - name: Build
         run: cmake --build build-opcua
