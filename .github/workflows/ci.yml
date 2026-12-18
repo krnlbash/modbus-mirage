@@ -50,7 +50,7 @@ jobs:
           kill "$GW3" "$GW2" "$SIM" 2>/dev/null || true
 
   opcua:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # open62541 1.5.x expects CMake 3.x; latest runner ships CMake 4
     steps:
       - uses: actions/checkout@v5
 
