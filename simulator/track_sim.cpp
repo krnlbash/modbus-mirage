@@ -47,6 +47,17 @@ std::atomic<bool> g_running{true};
 
 void handle_sigint(int) { g_running = false; }
 
+// Installed via sigaction with NO SA_RESTART, so Ctrl-C interrupts the
+// blocking accept()/modbus_receive() and the main loop can see g_running
+// and exit cleanly instead of resuming the blocked call.
+void install_stop_handler(int signo) {
+    struct sigaction sa{};
+    sa.sa_handler = handle_sigint;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(signo, &sa, nullptr);
+}
+
 void log_event(const char *fmt, ...) {
     char timebuf[32];
     time_t t = time(nullptr);
@@ -121,8 +132,8 @@ int main(int argc, char **argv) {
     if (argc >= 2) bind_addr = argv[1];
     if (argc >= 3) port = atoi(argv[2]);
 
-    signal(SIGINT, handle_sigint);
-    signal(SIGTERM, handle_sigint);
+    install_stop_handler(SIGINT);
+    install_stop_handler(SIGTERM);
 
     modbus_t *ctx = modbus_new_tcp(bind_addr, port);
     if (!ctx) {
@@ -185,6 +196,7 @@ int main(int argc, char **argv) {
         close(master_socket);
     }
 
+    log_event("track-sim shutting down");
     modbus_mapping_free(mb);
     modbus_close(ctx);
     modbus_free(ctx);

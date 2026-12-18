@@ -34,6 +34,8 @@
 #include <set>
 #include <algorithm>
 #include <chrono>
+#include <csignal>
+#include <atomic>
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -64,6 +66,16 @@ struct IpState {
 };
 
 std::map<std::string, IpState> g_state;
+
+std::atomic<bool> g_running{true};
+void handle_stop(int) { g_running = false; }
+void install_stop_handler(int signo) {
+    struct sigaction sa{};
+    sa.sa_handler = handle_stop;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0; // no SA_RESTART: let Ctrl-C interrupt accept()
+    sigaction(signo, &sa, nullptr);
+}
 
 std::string now_iso() {
     char buf[32];
@@ -277,11 +289,17 @@ int main(int argc, char **argv) {
              listen_addr, listen_port, backend_host, backend_port);
     jlog_info(start);
 
-    for (;;) {
+    install_stop_handler(SIGINT);
+    install_stop_handler(SIGTERM);
+
+    while (g_running) {
         struct sockaddr_in client_addr{};
         socklen_t client_len = sizeof(client_addr);
         int client_sock = accept(server_sock, (struct sockaddr *)&client_addr, &client_len);
-        if (client_sock < 0) continue;
+        if (client_sock < 0) {
+            if (!g_running) break;
+            continue;
+        }
 
         char ipbuf[INET_ADDRSTRLEN];
         inet_ntop(AF_INET, &client_addr.sin_addr, ipbuf, sizeof(ipbuf));
@@ -290,5 +308,7 @@ int main(int argc, char **argv) {
         handle_client(client_sock, std::string(ipbuf), backend_host, backend_port);
     }
 
+    close(server_sock);
+    jlog_info("shutting down");
     return 0;
 }
