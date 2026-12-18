@@ -31,16 +31,23 @@ target_compile_options(modbus_gateway_l3 PRIVATE -Wall -Wextra)
 option(BUILD_OPCUA "Build the OPC-UA target + toolkit (fetches open62541)" OFF)
 
 if(BUILD_OPCUA)
-    include(FetchContent)
-    set(UA_ENABLE_AMALGAMATION OFF CACHE BOOL "" FORCE)
-    set(UA_BUILD_EXAMPLES      OFF CACHE BOOL "" FORCE)
-    FetchContent_Declare(
-        open62541
-        GIT_REPOSITORY https://github.com/open62541/open62541.git
-        GIT_TAG        v1.5.11
-        GIT_SHALLOW    TRUE
-    )
-    FetchContent_MakeAvailable(open62541)
+    # Prefer an already-installed open62541; otherwise fetch and build it.
+    # (CI installs it standalone first: open62541's own install rules clash
+    # with project generation when it is nested via FetchContent on very new
+    # CMake, so consuming it as an installed package is the robust path.)
+    find_package(open62541 QUIET)
+    if(NOT open62541_FOUND)
+        include(FetchContent)
+        set(UA_ENABLE_AMALGAMATION OFF CACHE BOOL "" FORCE)
+        set(UA_BUILD_EXAMPLES      OFF CACHE BOOL "" FORCE)
+        FetchContent_Declare(
+            open62541
+            GIT_REPOSITORY https://github.com/open62541/open62541.git
+            GIT_TAG        v1.5.11
+            GIT_SHALLOW    TRUE
+        )
+        FetchContent_MakeAvailable(open62541)
+    endif()
 
     add_executable(opcua_track_sim opcua/opcua_track_sim.c)
     target_link_libraries(opcua_track_sim open62541::open62541)
