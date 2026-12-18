@@ -1,4 +1,4 @@
-# ics-modbus-siege
+# modbus-mirage
 
 A Modbus TCP ICS attack toolkit, defensive gateway, and target simulator,
 built around a simplified **track-management PLC** - the kind of controller
