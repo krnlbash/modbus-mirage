@@ -22,3 +22,29 @@ target_compile_options(modbus_gateway PRIVATE -Wall -Wextra)
 
 add_executable(modbus_gateway_l3 gateway/modbus_gateway_l3.cpp)
 target_compile_options(modbus_gateway_l3 PRIVATE -Wall -Wextra)
+
+# ---- Optional OPC-UA components (off by default) ----
+# The core Modbus build is unaffected unless this is enabled explicitly:
+#   cmake -S . -B build -DBUILD_OPCUA=ON
+# open62541 is pulled in and built via FetchContent, so no system package is
+# required (it does need python3 at build time for the nodeset generator).
+option(BUILD_OPCUA "Build the OPC-UA target + toolkit (fetches open62541)" OFF)
+
+if(BUILD_OPCUA)
+    include(FetchContent)
+    set(UA_ENABLE_AMALGAMATION OFF CACHE BOOL "" FORCE)
+    set(UA_BUILD_EXAMPLES      OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+        open62541
+        GIT_REPOSITORY https://github.com/open62541/open62541.git
+        GIT_TAG        v1.3.9
+        GIT_SHALLOW    TRUE
+    )
+    FetchContent_MakeAvailable(open62541)
+
+    add_executable(opcua_track_sim opcua/opcua_track_sim.c)
+    target_link_libraries(opcua_track_sim open62541::open62541)
+
+    add_executable(opcua_toolkit opcua/opcua_toolkit.c)
+    target_link_libraries(opcua_toolkit open62541::open62541)
+endif()

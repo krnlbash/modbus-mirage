@@ -1,6 +1,7 @@
 # modbus-mirage
 
 A Modbus TCP ICS attack toolkit, defensive gateways, and target simulator,
+with an optional OPC-UA target that shows the same data over an authenticated protocol,
 built around a simplified **track-management PLC** - the kind of controller
 that could sit between a sensor feed and an operator display (HMI) in an
 industrial control system. Written in C++ against
@@ -263,6 +264,24 @@ mitigations this exercise motivates are added one at a time:
 - Application-layer bounds checking on the PLC side - `track_sim`
   deliberately omits it (see the `fuzz` results) to mirror real deployments
   that also often omit it
+
+## OPC-UA comparison (optional)
+
+An optional second target exposes the same track data over **OPC-UA**, a newer
+OT protocol that has authentication in the protocol itself. Where the Modbus
+simulator lets any client read and write with no credential, the OPC-UA server
+requires a username/password session and rejects anonymous clients:
+
+```bash
+cmake -S . -B build -DBUILD_OPCUA=ON && cmake --build build
+./build/opcua_track_sim
+./build/opcua_toolkit anon   # refused - no credential
+./build/opcua_toolkit auth   # operator/trackpass - connects and reads
+```
+
+OPC-UA is off by default (it pulls in open62541 via CMake FetchContent), so the
+core Modbus build needs no extra dependency. Details and the full contrast
+table are in [`docs/opcua.md`](docs/opcua.md).
 
 ## Scope and ethics
 

@@ -48,3 +48,23 @@ jobs:
           cat l3.log
           grep -q '"event":"alert"' l3.log && echo "detection fired OK"
           kill "$GW3" "$GW2" "$SIM" 2>/dev/null || true
+
+  opcua:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmodbus-dev cmake build-essential git python3
+
+      - name: Configure (OPC-UA enabled)
+        run: cmake -S . -B build-opcua -DBUILD_OPCUA=ON
+
+      - name: Build
+        run: cmake --build build-opcua
+
+      - name: Usage smoke (binaries link and run)
+        run: |
+          ./build-opcua/opcua_toolkit || true
