@@ -1,4 +1,4 @@
-// modbus_gateway.cpp — Level 2: Access Control Layer
+// modbus_gateway.cpp - Level 2: Access Control Layer
 //
 // A Modbus TCP proxy that sits between clients (modbus_toolkit or a real
 // operator) and the backend PLC (track_sim). It parses each request at the
@@ -8,15 +8,15 @@
 //   2. Writes (function codes 5,6,15,16) are allowed ONLY from a trusted
 //      source IP.
 //   3. Even the trusted IP may only write within specific register/coil
-//      ranges — SYSTEM_MODE, WATCHDOG, OPERATOR_LOCKOUT, and ALARM_SILENCED
+//      ranges - SYSTEM_MODE, WATCHDOG, OPERATOR_LOCKOUT, and ALARM_SILENCED
 //      stay protected regardless of who's asking.
 //
 // Denied requests get a real Modbus exception response (not a silent
 // drop), so a client-side tool like modbus_toolkit can distinguish
-// "rejected by policy" from "server is down" — using the same wire format
+// "rejected by policy" from "server is down" - using the same wire format
 // production Modbus gateways use.
 //
-// This gateway does NOT use libmodbus for the proxy path — it reads and
+// This gateway does NOT use libmodbus for the proxy path - it reads and
 // writes raw Modbus TCP frames directly, because the whole point is
 // selectively forwarding or rejecting individual requests based on their
 // contents, which requires seeing the wire format directly rather than
@@ -43,6 +43,7 @@ namespace {
 // ---- Modbus exception codes (standard, per the Modbus spec) ----
 constexpr uint8_t EXC_ILLEGAL_FUNCTION      = 0x01;
 constexpr uint8_t EXC_ILLEGAL_DATA_ADDRESS  = 0x02;
+constexpr uint8_t EXC_ILLEGAL_DATA_VALUE    = 0x03;
 
 // ---- Policy ----
 const std::set<std::string> TRUSTED_WRITE_IPS = {"127.0.0.2"};
@@ -181,7 +182,19 @@ void handle_client(int client_sock, const std::string &peer_ip, const char *back
 
     std::vector<uint8_t> req;
     while (read_modbus_frame(client_sock, req)) {
-        if (req.size() < 8) continue; // malformed/short frame, ignore
+        if (req.size() < 10) continue; // too short for MBAP + func + address
+
+        // Reads (FC 1-4) and write-multiple (FC 15/16) carry a 2-byte
+        // quantity at req[10..11]; reject frames too short to hold it before
+        // parsing, so a crafted short frame cannot trigger an out-of-bounds
+        // read in parse_request.
+        uint8_t raw_func = req[7];
+        if (raw_func != 5 && raw_func != 6 && req.size() < 12) {
+            log_event("DENY   %-15s FC=%-2u reason=short-frame", peer_ip.c_str(), raw_func);
+            auto resp = build_exception(req, EXC_ILLEGAL_DATA_VALUE);
+            send_full(client_sock, resp.data(), resp.size());
+            continue;
+        }
 
         uint8_t func; uint16_t addr, qty;
         parse_request(req, func, addr, qty);

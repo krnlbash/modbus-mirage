@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(ics_radar_toolkit CXX)
+project(ics_modbus_siege CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -1,11 +1,11 @@
-# Track-Management PLC — Modbus Register/Coil Map
+# Track-Management PLC - Modbus Register/Coil Map
 
 This defines the simulated industrial target: a stand-in for a PLC that would sit
 between a radar/sensor feed and an HMI in a simplified track-management system
-(inspired by generic air-defense/ATC track-management architectures — this is
+(inspired by generic air-defense/ATC track-management architectures - this is
 **not** a real system, protocol, or product; it is a Modbus TCP teaching target).
 
-## Coils (read/write, 1-bit) — base address 0
+## Coils (read/write, 1-bit) - base address 0
 
 | Addr | Name              | Meaning                                      |
 |------|-------------------|-----------------------------------------------|
@@ -20,7 +20,7 @@ between a radar/sensor feed and an HMI in a simplified track-management system
 | 16   | OPERATOR_LOCKOUT  | Console lockout engaged (safety/HMI interlock) |
 | 17   | ALARM_SILENCED    | Audible alarm silenced                        |
 
-## Holding Registers (read/write, 16-bit) — base address 0
+## Holding Registers (read/write, 16-bit) - base address 0
 
 Each track occupies a 4-register block: `[bearing_deg, range_x10_nm, altitude_ft/10, speed_kts]`
 
@@ -36,7 +36,7 @@ Each track occupies a 4-register block: `[bearing_deg, range_x10_nm, altitude_ft
 | 100  | SYSTEM_MODE            | 0=standby, 1=track, 2=maintenance       |
 | 101  | WATCHDOG_COUNTER       | incremented by PLC each scan cycle      |
 
-## Input Registers (read-only, 16-bit) — base address 0
+## Input Registers (read-only, 16-bit) - base address 0
 
 | Addr | Name         | Notes                                    |
 |------|--------------|-------------------------------------------|
@@ -48,8 +48,8 @@ Each track occupies a 4-register block: `[bearing_deg, range_x10_nm, altitude_ft
 - No authentication on Modbus TCP (matches real-world Modbus, which has none natively)
 - Writable coils/registers mean any client that can reach the port can:
   - Spoof a track into existence or erase a real one (coil flip)
-  - Flip IFF resolution (friend/hostile mislabeling — the highest-impact spoof)
+  - Flip IFF resolution (friend/hostile mislabeling - the highest-impact spoof)
   - Overwrite bearing/range/altitude/speed of a live track (false data injection)
   - Force OPERATOR_LOCKOUT or ALARM_SILENCED (denial of alerting)
 - This is the same class of exposure documented in real ICS/SCADA advisories for
-  unauthenticated Modbus deployments — the scenario is illustrative, not fictional physics.
+  unauthenticated Modbus deployments - the scenario is illustrative, not fictional physics.

@@ -1,0 +1,16 @@
+# Build output
+/build/
+build/
+
+# Compiled objects / binaries
+*.o
+*.obj
+track_sim
+modbus_toolkit
+modbus_gateway
+
+# Editor / OS cruft
+.vscode/
+.idea/
+*.swp
+.DS_Store

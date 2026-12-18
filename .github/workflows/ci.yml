@@ -1,0 +1,32 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmodbus-dev cmake build-essential
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Smoke test
+        run: |
+          ./build/track_sim 127.0.0.1 15020 &
+          SIM=$!
+          sleep 1
+          ./build/modbus_toolkit 127.0.0.1 15020 enumerate
+          ./build/modbus_toolkit 127.0.0.1 15020 kill-track 0
+          ./build/modbus_toolkit 127.0.0.1 15020 fuzz 50
+          kill "$SIM" 2>/dev/null || true

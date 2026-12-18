@@ -5,7 +5,7 @@
 // simplified air-defense-style track-management architecture.
 //
 // This is a teaching/testbed target only. It implements the register map
-// documented in docs/register-map.md, with NO Modbus-layer authentication —
+// documented in docs/register-map.md, with NO Modbus-layer authentication -
 // intentionally, since that is the real-world default posture of Modbus TCP
 // and the exposure this toolkit is built to demonstrate.
 //
@@ -66,7 +66,7 @@ void seed_initial_state(modbus_mapping_t *mb) {
     // Track 1: active, friendly, plausible bearing/range/alt/speed
     mb->tab_bits[COIL_TRACK_ACTIVE_BASE + 0] = 1;
     mb->tab_bits[COIL_IFF_FRIEND_BASE + 0] = 1;
-    mb->tab_registers[HR_TRACK_BASE + 0] = 045;  // bearing
+    mb->tab_registers[HR_TRACK_BASE + 0] = 45;   // bearing
     mb->tab_registers[HR_TRACK_BASE + 1] = 120;  // range x10 nm -> 12.0nm
     mb->tab_registers[HR_TRACK_BASE + 2] = 350;  // altitude/10 -> 3500ft
     mb->tab_registers[HR_TRACK_BASE + 3] = 210;  // speed kts
