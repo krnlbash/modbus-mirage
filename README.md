@@ -1,72 +1,16 @@
 # modbus-mirage
 
-A Modbus TCP ICS attack toolkit, defensive gateways, and target simulator,
-with an optional OPC-UA target that shows the same data over an authenticated protocol,
-built around a simplified **track-management PLC** - the kind of controller
-that could sit between a sensor feed and an operator display (HMI) in an
-industrial control system. Written in C++ against
-[libmodbus](https://libmodbus.org/), the library many real-world Modbus TCP
-integrations (including industrial and research tooling) are built on.
+A small lab for Modbus TCP security, written in C++ with [libmodbus](https://libmodbus.org/). It has a simulated PLC, a command line client to test it with, and two gateways that sit in front of it. One blocks writes that aren't allowed. The other also notices suspicious behaviour and locks the source out for a while.
 
-This exists because unauthenticated Modbus TCP is still common in the field,
-and the impact of that exposure is easier to reason about with a concrete,
-runnable target than with slides. Everything here talks to a **bundled
-simulator only** - there is no code in this repo that talks to real hardware
-or a real network by default.
+Modbus TCP has no login and no encryption, so anyone who can reach the device can change its values. I wanted to see that on something safe and then try to defend it. Everything here runs against the bundled simulator only.
 
-## Motivation
+## Why I built it
 
-I built this to go beyond CTF writeups and produce a real, working tool: a
-project that demonstrates understanding of a protocol and an attack class
-end-to-end, not just a solved challenge. ICS security connects to a
-longer-standing interest of mine in network-centric and
-radar/air-defense-adjacent systems, which is why the simulated target is
-framed as a track-management PLC rather than a generic factory device.
-
-## Real-world relevance
-
-Modbus TCP is a real, still-widely-deployed protocol - the mechanics
-demonstrated here (unauthenticated enumeration, unauthorized writes,
-fuzzing for missing bounds checks, access-control reconnaissance) transfer
-directly to genuine Modbus deployments. The "track-management" framing is
-illustrative rather than a reproduction of a real air-defense, radar, or
-IFF system - see Scope and ethics below for what this project does and
-does not represent.
-
-**Where Modbus is actually deployed:**
-
-- **Manufacturing plants generally** - cement, food processing, textiles,
-  chemicals - anywhere PLCs control conveyor belts, mixers, kilns, or
-  packaging lines. This is Modbus's original and still most common home,
-  including within Pakistan's growing industrial automation sector.
-- **Water/wastewater treatment** - pump stations, valve control
-- **Building automation** - HVAC, access control, elevators in large
-  facilities, including on military bases for general facility
-  infrastructure - not weapons or radar systems
-- **Drone manufacturing plants** - the factory floor building the drones
-  (conveyor lines, assembly robots, quality-control stations) plausibly
-  runs Modbus-based automation like any other manufacturing facility. A
-  drone's own onboard flight systems are a separate, unrelated domain this
-  project has nothing to do with.
-- **Oil & gas, power distribution** - pipeline monitoring, some substation
-  equipment
-
-## Why this, and why this framing
-
-Modbus TCP has no authentication or encryption in its base spec. That's not
-a bug in a specific vendor's implementation - it's the protocol as designed
-in 1979 and still deployed today. Given a network path to the PLC, any client
-can read and write any exposed register or coil. This toolkit demonstrates
-what that means concretely for a track-management-style target: an attacker
-who can reach the PLC over the network can flip a hostile track to
-"friendly," erase a real track from the operator's display, inject a track
-that was never actually detected, or overwrite bearing/range/altitude/speed
-data with no validation and no audit trail beyond what the target itself
-happens to log.
+I wanted something bigger than CTF writeups, where I had to understand one protocol from both sides. I've been interested in radar and air defence since school, so the simulated PLC manages tracks instead of a conveyor belt. That part is only a theme. Real air defence systems don't run on Modbus and this isn't a model of one.
 
 ## Architecture
 
-**Level 1 - no defenses.** The toolkit talks directly to the simulated PLC.
+**Level 1: no defenses.** The toolkit talks directly to the simulated PLC.
 
 ```mermaid
 flowchart TD
@@ -78,7 +22,7 @@ flowchart TD
     style C fill:#1f2430,stroke:#98c379,color:#fff
 ```
 
-**Level 2 - access-control gateway.** A proxy now sits in front of the PLC,
+**Level 2: access-control gateway.** A proxy now sits in front of the PLC,
 enforcing a source-IP + function-code + address-range whitelist on every
 write. Reads stay open to anyone.
 
@@ -94,7 +38,7 @@ flowchart TD
     style B fill:#1f2430,stroke:#61afef,color:#fff
 ```
 
-**Level 3 - detection and rate limiting.** The gateway now also watches how
+**Level 3: detection and rate limiting.** The gateway now also watches how
 clients behave: it rate-limits writes per source IP and flags reconnaissance
 (repeated denials or broad address probing), quarantining the source and
 emitting structured JSON logs for a SIEM. The Level 2 ACL still applies
@@ -120,32 +64,32 @@ detection and rate-limiting behavior.
 
 ## Components
 
-- **`simulator/track_sim.cpp`** - a Modbus TCP server simulating a
+- **`simulator/track_sim.cpp`**: a Modbus TCP server simulating a
   track-management PLC: 4 tracks, each with active/inactive state, IFF
   friend/foe status, and bearing/range/altitude/speed. Logs every write it
   receives, tagged with the source IP, so it doubles as an attack log.
-- **`gateway/modbus_gateway.cpp`** - the Level 2 access-control proxy.
+- **`gateway/modbus_gateway.cpp`**: the Level 2 access-control proxy.
   Parses each Modbus TCP request at the wire level and enforces a
   source-IP + function-code + address-range whitelist before forwarding
   to `track_sim`, returning real Modbus exception codes on denial. See
   `docs/gateway-rules.md` for the exact policy.
-- **`gateway/modbus_gateway_l3.cpp`** - the Level 3 detection gateway. The
+- **`gateway/modbus_gateway_l3.cpp`**: the Level 3 detection gateway. The
   same ACL as Level 2, plus per-IP write rate limiting, reconnaissance
   detection with automatic quarantine, and structured JSON logging. See
   `docs/level3-detection.md`.
-- **`toolkit/modbus_toolkit.cpp`** - the attack CLI:
-  - `enumerate` - dump all coils, holding registers, and input registers
-  - `spoof-iff <track> <0|1>` - flip a track's IFF friend/foe status
-  - `spoof-track <track> <bearing> <range_x10> <alt_x10> <speed>` - overwrite
+- **`toolkit/modbus_toolkit.cpp`**: the attack CLI:
+  - `enumerate`: dump all coils, holding registers, and input registers
+  - `spoof-iff <track> <0|1>`: flip a track's IFF friend/foe status
+  - `spoof-track <track> <bearing> <range_x10> <alt_x10> <speed>`: overwrite
     a track's kinematic data with attacker-chosen values
-  - `kill-track <track>` - clear a track's active flag, erasing a real
+  - `kill-track <track>`: clear a track's active flag, erasing a real
     contact from the display
-  - `ghost-track <track>` - fabricate a track with no underlying sensor data
-  - `fuzz <iterations>` - send malformed/out-of-range function-code requests
+  - `ghost-track <track>`: fabricate a track with no underlying sensor data
+  - `fuzz <iterations>`: send malformed/out-of-range function-code requests
     and report which ones the target accepted when it shouldn't have
-  - `probe-acl` - map out a Level 2 gateway's write policy by testing a
+  - `probe-acl`: map out a Level 2 gateway's write policy by testing a
     spread of addresses and classifying each response
-  - `--bind-ip <ip>` - connect from a specific local source IP, to present
+  - `--bind-ip <ip>`: connect from a specific local source IP, to present
     as the trusted console against the Level 2 gateway
 
 ## Build
@@ -161,7 +105,7 @@ make
 
 ## Run
 
-**Level 1 - direct, no defenses:**
+**Level 1: direct, no defenses:**
 
 ```bash
 ./build/track_sim 127.0.0.1 15020
@@ -175,7 +119,7 @@ make
 ./build/modbus_toolkit 127.0.0.1 15020 fuzz 200
 ```
 
-**Level 2 - through the access-control gateway:**
+**Level 2: through the access-control gateway:**
 
 ```bash
 ./build/track_sim 127.0.0.1 15020
@@ -190,10 +134,10 @@ make
 ./build/modbus_toolkit --bind-ip 127.0.0.2 127.0.0.1 15021 probe-acl
 ```
 
-Watch the gateway's terminal - it logs an ALLOW/DENY decision with the
+Watch the gateway's terminal. It logs an ALLOW/DENY decision with the
 reason for every request, so you can see the policy being enforced live.
 
-**Level 3 - detection and rate limiting:**
+**Level 3: detection and rate limiting:**
 
 ```bash
 ./build/track_sim 127.0.0.1 15020
@@ -246,24 +190,13 @@ defensive level maps to a control that counters it. A few examples:
 Full offensive and defensive table in
 [`docs/mitre-attack.md`](docs/mitre-attack.md).
 
-## Defensive notes
+## What it doesn't cover
 
-Levels 2 and 3 implement several real mitigations: an access-control gateway
-(Level 2), and per-IP write rate limiting plus reconnaissance detection with
-quarantine and structured logging (Level 3). The remaining standard Modbus/ICS
-mitigations this exercise motivates are added one at a time:
-
-- Network segmentation - ICS/OT networks should not be reachable from IT or
-  the internet; Modbus TCP has no business being routable outside a
-  purpose-built OT segment
-- Authentication beyond IP-based trust (IP addresses are spoofable in ways
-  a real token/credential isn't) - see `docs/gateway-rules.md` for how the
-  current gateway's trust model works and where it stops
-- Wrapping Modbus in an authenticated, encrypted tunnel (e.g. TLS or a VPN)
-  since Modbus itself provides neither (the planned Level 4)
-- Application-layer bounds checking on the PLC side - `track_sim`
-  deliberately omits it (see the `fuzz` results) to mirror real deployments
-  that also often omit it
+- The gateways trust a source IP, and IPs can be spoofed. [`docs/gateway-rules.md`](docs/gateway-rules.md) explains where that stops working.
+- There's no encryption or real authentication on the Modbus side. That would be the next level.
+- Both gateways handle one connection at a time.
+- The simulated PLC doesn't check values on purpose.
+- In a real plant, the first fix is network segmentation. Modbus shouldn't be reachable from IT or the internet at all.
 
 ## OPC-UA comparison (optional)
 
