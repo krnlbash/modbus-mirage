@@ -1,8 +1,10 @@
 # modbus-mirage
 
-A small lab for Modbus TCP security, written in C++ with [libmodbus](https://libmodbus.org/). It has a simulated PLC, a command line client to test it with, and two gateways that sit in front of it. One blocks writes that aren't allowed. The other also notices suspicious behaviour and locks the source out for a while.
+Modbus TCP trusts everybody. There's no login and no encryption, so if you can reach the device, you can change its values.
 
-Modbus TCP has no login and no encryption, so anyone who can reach the device can change its values. I wanted to see that on something safe and then try to defend it. Everything here runs against the bundled simulator only.
+So I built a fake PLC, attacked it, and then taught two gateways to say no. The first one blocks writes that aren't allowed. The second one also notices when somebody is poking around, and locks them out for a while.
+
+It's a small lab in C++ with [libmodbus](https://libmodbus.org/), and everything runs against the bundled simulator only.
 
 ## Why I built it
 
