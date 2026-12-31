@@ -46,7 +46,7 @@ jobs:
           ./build/modbus_toolkit 127.0.0.1 15022 probe-acl
           echo "-- Level 3 JSON log --"
           cat l3.log
-          grep -q '"event":"alert"' l3.log && echo "detection fired OK"
+          grep -q '"kind":"alert"' l3.log && echo "detection fired OK"
           kill "$GW3" "$GW2" "$SIM" 2>/dev/null || true
 
   opcua:

@@ -14,3 +14,6 @@ modbus_gateway
 .idea/
 *.swp
 .DS_Store
+
+# Plant run logs
+plant-logs/

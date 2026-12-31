@@ -226,6 +226,14 @@ details and the full contrast table are in [`docs/opcua.md`](docs/opcua.md).
 
 The other half of this lab is [ics-detection-lab](https://github.com/krnlbash/ics-detection-lab), where I'm writing Wazuh and Sigma rules to catch these attacks. The rules are still drafts.
 
+## Telemetry and the plant
+
+The Level 3 gateway emits ECS-shaped JSON telemetry; the schema is in
+[`docs/telemetry.md`](docs/telemetry.md). `plant/run-plant.sh` brings up a
+small multi-PLC segment instead of a single device, so detections run over a
+more realistic environment. The detections that consume this live in
+[ics-detection-lab](https://github.com/krnlbash/ics-detection-lab).
+
 ## Scope and ethics
 
 - This toolkit is built and tested only against the bundled simulator.

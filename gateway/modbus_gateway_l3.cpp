@@ -96,25 +96,43 @@ std::string jesc(const std::string &s) {
     return o;
 }
 
+// Telemetry is emitted in Elastic Common Schema (ECS) shape so it ingests the
+// way production OT telemetry would. The schema is documented in
+// docs/telemetry.md and is the contract the ics-detection-lab rules code to.
+const char *ecs_prefix =
+    "\"event\":{\"module\":\"modbus_mirage\",\"dataset\":\"modbus_mirage.gateway\",";
+
 void jlog_decision(const std::string &ip, unsigned fc, int addr, int qty,
-                   const char *action, const char *reason) {
-    printf("{\"ts\":\"%s\",\"event\":\"decision\",\"src\":\"%s\",\"fc\":%u,"
-           "\"addr\":%d,\"qty\":%d,\"action\":\"%s\",\"reason\":\"%s\"}\n",
-           now_iso().c_str(), jesc(ip).c_str(), fc, addr, qty, action, reason);
+                   const char *decision, const char *reason) {
+    const char *act = (fc >= 1 && fc <= 4) ? "modbus-read"
+                    : (fc == 5 || fc == 6 || fc == 15 || fc == 16) ? "modbus-write"
+                    : "modbus-other";
+    const char *outcome = (std::string(decision) == "ALLOW") ? "success" : "failure";
+    printf("{\"@timestamp\":\"%s\",%s\"kind\":\"event\",\"category\":[\"network\"],"
+           "\"type\":[\"access\"],\"action\":\"%s\",\"outcome\":\"%s\"},"
+           "\"source\":{\"ip\":\"%s\"},"
+           "\"modbus\":{\"function_code\":%u,\"address\":%d,\"quantity\":%d,"
+           "\"decision\":\"%s\",\"reason\":\"%s\"}}\n",
+           now_iso().c_str(), ecs_prefix, act, outcome, jesc(ip).c_str(),
+           fc, addr, qty, decision, reason);
     fflush(stdout);
 }
 
 void jlog_alert(const std::string &ip, const char *type, const std::string &detail,
                 const char *action) {
-    printf("{\"ts\":\"%s\",\"event\":\"alert\",\"src\":\"%s\",\"type\":\"%s\","
-           "\"detail\":\"%s\",\"action\":\"%s\"}\n",
-           now_iso().c_str(), jesc(ip).c_str(), type, jesc(detail).c_str(), action);
+    printf("{\"@timestamp\":\"%s\",%s\"kind\":\"alert\","
+           "\"category\":[\"intrusion_detection\"],\"action\":\"%s\",\"outcome\":\"unknown\"},"
+           "\"source\":{\"ip\":\"%s\"},"
+           "\"modbus\":{\"alert_type\":\"%s\"},\"message\":\"%s\"}\n",
+           now_iso().c_str(), ecs_prefix, action, jesc(ip).c_str(),
+           type, jesc(detail).c_str());
     fflush(stdout);
 }
 
 void jlog_info(const std::string &detail) {
-    printf("{\"ts\":\"%s\",\"event\":\"info\",\"detail\":\"%s\"}\n",
-           now_iso().c_str(), jesc(detail).c_str());
+    printf("{\"@timestamp\":\"%s\",%s\"kind\":\"event\",\"action\":\"gateway-info\"},"
+           "\"message\":\"%s\"}\n",
+           now_iso().c_str(), ecs_prefix, jesc(detail).c_str());
     fflush(stdout);
 }
 
