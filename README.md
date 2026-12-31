@@ -218,6 +218,10 @@ OPC-UA is off by default, so the core Modbus build needs no extra dependency.
 It builds against open62541 (installed, or fetched automatically). Build
 details and the full contrast table are in [`docs/opcua.md`](docs/opcua.md).
 
+## Detection rules
+
+The other half of this lab is [ics-detection-lab](https://github.com/krnlbash/ics-detection-lab), where I'm writing Wazuh and Sigma rules to catch these attacks. The rules are still drafts.
+
 ## Scope and ethics
 
 - This toolkit is built and tested only against the bundled simulator.
