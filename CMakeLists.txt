@@ -64,3 +64,9 @@ target_compile_options(dnp3_outstation PRIVATE -Wall -Wextra)
 
 add_executable(dnp3_toolkit dnp3/dnp3_toolkit.cpp)
 target_compile_options(dnp3_toolkit PRIVATE -Wall -Wextra)
+
+add_executable(modbus_gateway_l4 gateway/modbus_gateway_l4.cpp)
+target_compile_options(modbus_gateway_l4 PRIVATE -Wall -Wextra)
+
+add_executable(crypto_test crypto/crypto_test.cpp)
+target_compile_options(crypto_test PRIVATE -Wall -Wextra)

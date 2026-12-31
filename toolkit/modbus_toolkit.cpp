@@ -12,6 +12,8 @@
 // Build: see CMakeLists.txt
 
 #include <modbus/modbus.h>
+#include <cerrno>
+#include "../crypto/sha256.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -32,7 +34,8 @@ void usage(const char *prog) {
         "Usage: %s [--bind-ip <ip>] <host> <port> <mode> [args...]\n\n"
         "  --bind-ip <ip>   Connect from a specific local source IP (e.g. to\n"
         "                    present as the trusted console at 127.0.0.2 against\n"
-        "                    a Level 2 access-control gateway)\n\n"
+        "                    a Level 2 access-control gateway)\n"
+        "  --l4-key <secret> Authenticate to a Level 4 gateway with the shared key\n\n"
         "Modes:\n"
         "  enumerate                     Dump all coils / holding regs / input regs\n"
         "  spoof-iff <track 0-3> <0|1>   Flip IFF friend/foe coil for a track\n"
@@ -55,7 +58,18 @@ void usage(const char *prog) {
         prog, prog, prog, prog);
 }
 
-modbus_t *connect_target(const char *host, int port, const char *bind_ip) {
+static bool l4_send(int s, const std::string &x) {
+    size_t t = 0; const char *b = x.data();
+    while (t < x.size()) { ssize_t r = send(s, b + t, x.size() - t, 0); if (r <= 0) return false; t += (size_t)r; }
+    return true;
+}
+static std::string l4_recv_line(int s) {
+    std::string o; char c;
+    while (o.size() < 256) { ssize_t r = recv(s, &c, 1, 0); if (r <= 0) break; if (c == '\n') break; o += c; }
+    return o;
+}
+
+modbus_t *connect_target(const char *host, int port, const char *bind_ip, const char *l4_key) {
     modbus_t *ctx = modbus_new_tcp(host, port);
     if (!ctx) {
         fprintf(stderr, "[-] Failed to create context\n");
@@ -93,6 +107,26 @@ modbus_t *connect_target(const char *host, int port, const char *bind_ip) {
         }
         modbus_set_socket(ctx, sock);
         printf("[*] Connected to %s:%d from source IP %s\n", host, port, bind_ip);
+    } else if (l4_key) {
+        // Connect, complete the Level 4 PSK challenge-response, then hand the
+        // authenticated socket to libmodbus.
+        int sock = socket(AF_INET, SOCK_STREAM, 0);
+        struct sockaddr_in remote{};
+        remote.sin_family = AF_INET; remote.sin_port = htons(port);
+        inet_pton(AF_INET, host, &remote.sin_addr);
+        if (sock < 0 || connect(sock, (struct sockaddr *)&remote, sizeof(remote)) < 0) {
+            fprintf(stderr, "[-] connect() failed\n"); if (sock >= 0) close(sock); modbus_free(ctx); return nullptr;
+        }
+        std::string nl = l4_recv_line(sock);
+        std::string nonce = (nl.rfind("NONCE ", 0) == 0) ? nl.substr(6) : "";
+        std::string token = crypto::hex(crypto::hmac_sha256(
+            (const uint8_t *)l4_key, strlen(l4_key),
+            (const uint8_t *)nonce.data(), nonce.size()).data(), 32);
+        l4_send(sock, "AUTH " + token + "\n");
+        std::string resp = l4_recv_line(sock);
+        if (resp != "OK") { fprintf(stderr, "[-] L4 authentication failed (%s)\n", resp.c_str()); close(sock); modbus_free(ctx); return nullptr; }
+        modbus_set_socket(ctx, sock);
+        printf("[*] L4 authenticated to %s:%d\n", host, port);
     } else {
         if (modbus_connect(ctx) == -1) {
             fprintf(stderr, "[-] Connection failed: %s\n", modbus_strerror(errno));
@@ -333,10 +367,15 @@ int main(int argc, char **argv) {
 
     // Optional leading "--bind-ip <ip>" flag shifts the remaining positional args.
     const char *bind_ip = nullptr;
+    const char *l4_key = nullptr;
     int arg_offset = 1;
     if (std::string(argv[1]) == "--bind-ip") {
         if (argc < 6) { usage(argv[0]); return 1; }
         bind_ip = argv[2];
+        arg_offset = 3;
+    } else if (std::string(argv[1]) == "--l4-key") {
+        if (argc < 6) { usage(argv[0]); return 1; }
+        l4_key = argv[2];
         arg_offset = 3;
     }
 
@@ -345,7 +384,7 @@ int main(int argc, char **argv) {
     std::string mode = argv[arg_offset + 2];
     int a = arg_offset + 3; // index of the first mode-specific argument
 
-    modbus_t *ctx = connect_target(host, port, bind_ip);
+    modbus_t *ctx = connect_target(host, port, bind_ip, l4_key);
     if (!ctx) return 1;
 
     int rc = 0;

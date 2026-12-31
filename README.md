@@ -241,6 +241,13 @@ master/attacker under [`dnp3/`](dnp3/). The data-link framing and CRC are real
 DNP3; the application layer is simplified for the lab. It shows the attack and
 detection classes are not Modbus-specific. See [`docs/dnp3.md`](docs/dnp3.md).
 
+## Level 4 authenticated gateway
+
+`modbus_gateway_l4` requires a pre-shared-key challenge-response (HMAC-SHA256)
+before proxying, so trust is cryptographic rather than IP-based. An attacker
+without the key is rejected at the handshake whatever source IP they use. See
+[`docs/level4-auth.md`](docs/level4-auth.md).
+
 ## Scope and ethics
 
 - This toolkit is built and tested only against the bundled simulator.

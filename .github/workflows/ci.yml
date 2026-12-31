@@ -65,6 +65,27 @@ jobs:
           grep -q '"action":"dnp3-operate"' dnp3.jsonl && echo "dnp3 operate logged OK"
           kill "$OS" 2>/dev/null || true
 
+      - name: Crypto self-test (SHA-256 / HMAC-SHA256)
+        run: ./build/crypto_test
+
+      - name: Smoke test (Level 4 PSK gateway)
+        run: |
+          export MIRAGE_L4_KEY=ci-test-key
+          ./build/track_sim 127.0.0.1 15020 &
+          SIM=$!
+          ./build/modbus_gateway_l4 127.0.0.1 15023 127.0.0.1 15020 > l4.jsonl &
+          GW=$!
+          sleep 1
+          echo "-- authorized client (correct key) --"
+          ./build/modbus_toolkit --l4-key ci-test-key 127.0.0.1 15023 enumerate
+          echo "-- unauthorized client (no key) --"
+          ./build/modbus_toolkit 127.0.0.1 15023 enumerate || echo "rejected as expected"
+          sleep 1
+          cat l4.jsonl
+          grep -q '"outcome":"success"' l4.jsonl && echo "L4 auth success logged"
+          grep -q '"outcome":"failure"' l4.jsonl && echo "L4 auth failure logged"
+          kill "$GW" "$SIM" 2>/dev/null || true
+
   opcua:
     runs-on: ubuntu-24.04   # open62541 1.5.x expects CMake 3.x; latest runner ships CMake 4
     steps:
