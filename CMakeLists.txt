@@ -55,3 +55,12 @@ if(BUILD_OPCUA)
     add_executable(opcua_toolkit opcua/opcua_toolkit.c)
     target_link_libraries(opcua_toolkit open62541::open62541)
 endif()
+
+add_executable(dnp3_crc_test dnp3/dnp3_crc_test.cpp)
+target_compile_options(dnp3_crc_test PRIVATE -Wall -Wextra)
+
+add_executable(dnp3_outstation dnp3/dnp3_outstation.cpp)
+target_compile_options(dnp3_outstation PRIVATE -Wall -Wextra)
+
+add_executable(dnp3_toolkit dnp3/dnp3_toolkit.cpp)
+target_compile_options(dnp3_toolkit PRIVATE -Wall -Wextra)

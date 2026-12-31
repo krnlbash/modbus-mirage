@@ -49,6 +49,22 @@ jobs:
           grep -q '"kind":"alert"' l3.log && echo "detection fired OK"
           kill "$GW3" "$GW2" "$SIM" 2>/dev/null || true
 
+      - name: DNP3 CRC/framing self-test
+        run: ./build/dnp3_crc_test
+
+      - name: Smoke test (DNP3 outstation + master)
+        run: |
+          ./build/dnp3_outstation 127.0.0.1 20000 > dnp3.jsonl &
+          OS=$!
+          sleep 1
+          ./build/dnp3_toolkit 127.0.0.1 20000 read
+          ./build/dnp3_toolkit 127.0.0.1 20000 operate 0 1234
+          ./build/dnp3_toolkit 127.0.0.1 20000 fuzz 20
+          sleep 1
+          cat dnp3.jsonl
+          grep -q '"action":"dnp3-operate"' dnp3.jsonl && echo "dnp3 operate logged OK"
+          kill "$OS" 2>/dev/null || true
+
   opcua:
     runs-on: ubuntu-24.04   # open62541 1.5.x expects CMake 3.x; latest runner ships CMake 4
     steps:

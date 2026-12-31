@@ -234,6 +234,13 @@ small multi-PLC segment instead of a single device, so detections run over a
 more realistic environment. The detections that consume this live in
 [ics-detection-lab](https://github.com/krnlbash/ics-detection-lab).
 
+## DNP3 (second protocol)
+
+A second ICS protocol, DNP3, has a minimal unauthenticated outstation and a
+master/attacker under [`dnp3/`](dnp3/). The data-link framing and CRC are real
+DNP3; the application layer is simplified for the lab. It shows the attack and
+detection classes are not Modbus-specific. See [`docs/dnp3.md`](docs/dnp3.md).
+
 ## Scope and ethics
 
 - This toolkit is built and tested only against the bundled simulator.
