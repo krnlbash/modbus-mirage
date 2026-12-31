@@ -198,9 +198,9 @@ Full offensive and defensive table in
 
 ## What it doesn't cover
 
-- The gateways trust a source IP, and IPs can be spoofed. [`docs/gateway-rules.md`](docs/gateway-rules.md) explains where that stops working.
-- There's no encryption or real authentication on the Modbus side. That would be the next level.
-- Both gateways handle one connection at a time.
+- The Level 2 and Level 3 gateways trust a source IP, which is spoofable. [`docs/gateway-rules.md`](docs/gateway-rules.md) explains where that stops working; the Level 4 gateway replaces IP trust with a pre-shared-key handshake.
+- There is still no transport encryption: even the Level 4 handshake crosses an unencrypted channel. Real transport security (TLS or a VPN) is the remaining gap.
+- The gateways handle one connection at a time, and the Level 4 gateway does not also run the Level 3 detection (composing auth + detection in one proxy is future work).
 - The simulated PLC doesn't check values on purpose.
 - In a real plant, the first fix is network segmentation. Modbus shouldn't be reachable from IT or the internet at all.
 

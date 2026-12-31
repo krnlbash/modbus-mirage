@@ -39,6 +39,10 @@ detection.
 
 ## What this is and is not
 
+This gateway enforces authentication but does not also run the Level 3
+rate-limiting / recon detection; composing authentication and detection in a
+single proxy is future work.
+
 This demonstrates authentication beyond IP. It is not production transport
 security: there is no TLS, the key is a shared secret, and replay protection is
 only the per-connection nonce. A real deployment would use mutual TLS or a VPN.
