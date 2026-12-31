@@ -87,6 +87,10 @@ detection and rate-limiting behavior.
   - `kill-track <track>`: clear a track's active flag, erasing a real
     contact from the display
   - `ghost-track <track>`: fabricate a track with no underlying sensor data
+  - `set-mode <0|1|2>`: change SYSTEM_MODE (standby/track/maintenance)
+  - `lockout <0|1>` / `silence-alarm <0|1>`: force the console lockout or
+    alarm-silence coils, denying control and alerting
+  - `write-storm <count>`: flood the target with rapid register writes
   - `fuzz <iterations>`: send malformed/out-of-range function-code requests
     and report which ones the target accepted when it shouldn't have
   - `probe-acl`: map out a Level 2 gateway's write policy by testing a

@@ -17,6 +17,9 @@ formal detection-engineering artifact.
 | `spoof-iff` | Impair Process Control / Evasion | Modify Parameter (T0836), Spoof Reporting Message (T0856) | Flips the friend/foe bit so the operator display shows a false classification. |
 | `ghost-track` | Impair Process Control | Spoof Reporting Message (T0856), Unauthorized Command Message (T0855) | Fabricates a contact that no sensor reported. |
 | `kill-track` | Inhibit Response Function | Manipulate I/O Image (T0835), Alarm Suppression (T0878) | Clears a real track's active flag, erasing it from the display. |
+| `set-mode` | Impair Process Control | Change Operating Mode (T0858), Modify Parameter (T0836) | Writes SYSTEM_MODE to force standby/maintenance, disrupting operation. |
+| `lockout` / `silence-alarm` | Inhibit Response Function | Alarm Suppression (T0878), Denial of View (T0815) | Forces the console-lockout / alarm-silence coils, denying control and alerting. |
+| `write-storm` | Inhibit Response Function | Denial of Service (T0814) | Floods the target with rapid writes. |
 | `fuzz` | Discovery / Impact prep | Unauthorized Command Message (T0855) | Sends malformed/out-of-range requests to find missing input validation that would enable the techniques above. |
 | `--bind-ip` (trusted-console spoof) | Lateral Movement / Evasion | Valid Accounts (T0859), Spoof Reporting Message (T0856) | Presents a trusted source IP to defeat IP-based write authorization. |
 
